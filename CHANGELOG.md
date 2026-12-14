@@ -1,5 +1,11 @@
 # Changelog
 
+## Próxima versão
+
+- Símbolo **Bobinadeira de vários cabeçotes** (Fábrica): vista de frente como as bobinadeiras BT de vários cabeçotes. Armário azul com a porta amarela e a faixa amarela de onde sai o mandril, painel da IHM (tela, NR10/NR12, emergência e a fileira de seletores e botões) num braço articulado, eixo com uma bobina por cabeçote entre placas de aperto, bancada, contraponta no pedestal com mangote, alavanca e volante, e os tambores de fio atrás da máquina.
+- Os cabeçotes (1 a 4) ficam no trilho do pórtico, vistos de frente: coluna, carretéis, disco tensor e o braço até a roldana guia. Girando, eles correm juntos de um lado para o outro sobre as bobinas, as espiras, o mandril e o eixo giram, o fio corre e a tela da IHM fica verde; parada, a tela fica vermelha; com a chave da falha, a tela e a emergência piscam.
+- Cores da máquina (azul e amarelo), metal ou do tema; tambores e movimento dos cabeçotes podem ser desligados.
+
 ## 0.1.12
 
 - **Tendência de até 24 h**: a Janela vai até 86400 s (antes parava em 1 h), e o novo campo **Período** mostra o **dia de produção** (do horário de início escolhido, ex. 05:00, até o mesmo horário do dia seguinte, com a marca de agora) ou as **últimas horas**. Com 2 h ou mais aparecem as horas embaixo.

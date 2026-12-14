@@ -477,6 +477,30 @@ test('winder spins its coil, moves the spreader and draws the HMI with e-stop an
     assert.ok(!t.includes('hmi-wd-spread') && t.includes('hmi-tone-theme'))
 })
 
+test('multi-head winder draws one coil and one head per head, drums behind and the panel', async () => {
+    const maquina = createSymbol('multiWinder', 0, 0)
+    const ligada = renderSymbol(maquina, 1)
+    const contar = (texto, classe) => texto.split(`class="${classe}"`).length - 1
+    assert.ok(ligada.includes('hmi-mwinder') && ligada.includes('hmi-on') && ligada.includes('hmi-tone-machine'))
+    assert.strictEqual(contar(ligada, 'hmi-mw-coil'), 3)
+    assert.strictEqual(contar(ligada, 'hmi-mw-drum'), 3)
+    assert.ok(ligada.includes('hmi-mw-spread') && ligada.includes('--mw-travel') && ligada.includes('hmi-mw-estop') && ligada.includes('hmi-mw-screenstate'))
+    assert.ok(ligada.indexOf('hmi-mw-drum') < ligada.indexOf('hmi-mw-bench'))
+    assert.ok(renderSymbol(maquina, 0).includes('hmi-off'))
+    assert.ok(renderSymbol(maquina, undefined).includes('hmi-unknown'))
+    maquina.props.heads = 9
+    assert.strictEqual(contar(renderSymbol(maquina, 1), 'hmi-mw-coil'), 4)
+    maquina.props.heads = 1
+    maquina.props.wire = 'no'
+    maquina.props.drums = 'no'
+    maquina.props.dir = 'ccw'
+    const simples = renderSymbol(maquina, 1)
+    assert.strictEqual(contar(simples, 'hmi-mw-coil'), 1)
+    assert.ok(!simples.includes('hmi-mw-spread') && !simples.includes('hmi-mw-drum') && simples.includes('hmi-ccw'))
+    maquina.props.faultKey = 'falha'
+    assert.ok(renderSymbol(maquina, 1, { values: { falha: 1 } }).includes('hmi-fault'))
+})
+
 test('status with several states picks text and colour by value', async () => {
     const { parseStates, stateOf } = await import('../ui/symbols/index.js')
     const list = parseStates('GIRANDO=Girando:ok, PARADA=Parada:alarm, 2=Dois:#123456, X=Errado:verde')
