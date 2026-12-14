@@ -208,6 +208,185 @@ export function productionSymbols (H) {
         return `<g class="hmi-eq hmi-winder hmi-tone-${tone} ${stateClass(on)}${faultClass(p, opts)}">${body}${faultMark(p, opts, w)}${labelBelow(p, w, h)}</g>`
     }
 
+    // ---------- Bobinadeira de vários cabeçotes (front view, as the BT multi-head winders) ----------
+    // control panel on a swing arm, yellow headstock with the chuck, long shaft with
+    // one coil per head, the tailstock pedestal with its quill and handwheel, a portal whose rail
+    // carries the wire-guide heads (they travel together across their coils) and,
+    // in front, the wire drums with their cone lids
+    function renderMultiWinder (sym, value, opts) {
+        const p = sym.props || {}
+        const { w, h } = sym
+        const on = onState(value, p)
+        const s = Math.min(w, h)
+        const gid = 'hmi-mw-' + String(sym.id || 'x').replace(/[^\w-]/g, '')
+        const tone = ['theme', 'slitter'].includes(p.tone) ? p.tone : 'machine'
+        const metal = tone === 'slitter'
+        const fillM = metal ? ` style="fill:url(#${gid}-m)"` : ''
+        const R = (cls, x, y, ww, hh, rx) => rect(cls, x, y, ww, hh, rx, cls.includes('hmi-mw-frame') ? fillM : '')
+        const quantidadeDeCabecotes = Math.max(1, Math.min(4, Math.round(Number(p.heads) || 3)))
+        const eixoY = h * 0.56
+        const alturaDaBobina = h * 0.2
+        const inicioDasBobinas = w * 0.335
+        const fimDasBobinas = w * 0.79
+        const passoDasBobinas = (fimDasBobinas - inicioDasBobinas) / quantidadeDeCabecotes
+        const larguraDaBobina = passoDasBobinas * 0.78
+        const larguraDoCabecote = Math.min(passoDasBobinas * 0.55, w * 0.085)
+        const cursoDoCabecote = Math.max(0, larguraDaBobina - larguraDoCabecote)
+        const bobinas = Array.from({ length: quantidadeDeCabecotes }, (_, i) => inicioDasBobinas + i * passoDasBobinas + (passoDasBobinas - larguraDaBobina) / 2)
+
+        const painelX = w * 0.144
+        const painelY = h * 0.29
+        const painelL = w * 0.07
+        const painelA = h * 0.267
+        const raioDoBotao = Math.max(1.4, Math.min(painelL * 0.045, s * 0.016))
+        const linhaDosBotoes = painelY + painelA * 0.86
+        const botaoNaPosicao = k => painelX + painelL * (0.1 + k * 0.133)
+        const seletor = k => circle('hmi-mw-btn', botaoNaPosicao(k), linhaDosBotoes, raioDoBotao) +
+            path('hmi-mw-selbar', `M${f(botaoNaPosicao(k))} ${f(linhaDosBotoes - raioDoBotao * 0.75)}V${f(linhaDosBotoes + raioDoBotao * 0.75)}`)
+        const botaoColorido = (k, cor) => circle('hmi-mw-btnring', botaoNaPosicao(k), linhaDosBotoes, raioDoBotao) + circle('hmi-mw-btn' + cor, botaoNaPosicao(k), linhaDosBotoes, raioDoBotao * 0.72)
+        const losango = (cx, cy, r) => path('hmi-mw-nr', `M${f(cx)} ${f(cy - r)}L${f(cx + r)} ${f(cy)}L${f(cx)} ${f(cy + r)}L${f(cx - r)} ${f(cy)}Z`)
+        const bracoY = painelY + painelA * 0.62
+        const larguraDaFaixaAmarela = w * 0.014
+        const direitaDoArmario = w * 0.28 - larguraDaFaixaAmarela
+        const cabecoteDoBracoX = direitaDoArmario - w * 0.012
+        const meioDoBraco = (painelX + painelL + cabecoteDoBracoX) / 2
+        const alturaDoSuporte = bracoY - h * 0.05
+        const painel =
+            rect('hmi-mw-mount', cabecoteDoBracoX - w * 0.004, alturaDoSuporte - h * 0.035, w * 0.02, h * 0.07, 1.5) +
+            path('hmi-mw-armline', `M${f(painelX + painelL - w * 0.004)} ${f(bracoY)}H${f(meioDoBraco)}L${f(cabecoteDoBracoX + w * 0.006)} ${f(alturaDoSuporte)}`) +
+            rect('hmi-mw-armgray', meioDoBraco - w * 0.01, bracoY - h * 0.03, w * 0.02, h * 0.042, 2) +
+            circle('hmi-mw-hinge', meioDoBraco, bracoY - h * 0.009, Math.max(1.2, s * 0.009)) +
+            path('hmi-mw-conduit', `M${f(meioDoBraco - w * 0.004)} ${f(bracoY + h * 0.012)}C${f(meioDoBraco - w * 0.01)} ${f(bracoY + h * 0.12)} ${f(cabecoteDoBracoX)} ${f(bracoY + h * 0.12)} ${f(cabecoteDoBracoX + w * 0.006)} ${f(bracoY + h * 0.06)}`) +
+            rect('hmi-mw-handle', painelX - w * 0.006, painelY + painelA * 0.3, w * 0.008, painelA * 0.32, 2) +
+            rect('hmi-mw-panel', painelX, painelY, painelL, painelA, 2) +
+            rect('hmi-mw-bezel', painelX + painelL * 0.22, painelY + painelA * 0.08, painelL * 0.56, painelA * 0.36, 2) +
+            rect('hmi-mw-screen', painelX + painelL * 0.26, painelY + painelA * 0.12, painelL * 0.48, painelA * 0.25, 1) +
+            path('hmi-mw-screenlines', [0.17, 0.23, 0.29].map(k => `M${f(painelX + painelL * 0.31)} ${f(painelY + painelA * k)}H${f(painelX + painelL * (k === 0.23 ? 0.58 : 0.66))}`).join('')) +
+            rect('hmi-mw-screenstate', painelX + painelL * 0.3, painelY + painelA * 0.315, painelL * 0.4, painelA * 0.035, 0.8) +
+            rect('hmi-mw-qr', painelX + painelL * 0.04, painelY + painelA * 0.08, painelL * 0.13, painelA * 0.11) +
+            losango(painelX + painelL * 0.88, painelY + painelA * 0.13, painelL * 0.055) +
+            losango(painelX + painelL * 0.88, painelY + painelA * 0.29, painelL * 0.055) +
+            circle('hmi-mw-ering', painelX + painelL * 0.5, painelY + painelA * 0.58, raioDoBotao * 2.7) +
+            circle('hmi-mw-estop', painelX + painelL * 0.5, painelY + painelA * 0.58, raioDoBotao * 1.8) +
+            rect('hmi-mw-legend', painelX + painelL * 0.04, linhaDosBotoes - raioDoBotao * 2.3, painelL * 0.92, raioDoBotao * 0.7) +
+            seletor(0) + seletor(1) + botaoColorido(2, 'blue') + botaoColorido(3, 'green') + botaoColorido(4, 'red') + seletor(5) +
+            circle('hmi-mw-key', botaoNaPosicao(6), linhaDosBotoes, raioDoBotao) + path('hmi-mw-keyslot', `M${f(botaoNaPosicao(6) - raioDoBotao * 0.5)} ${f(linhaDosBotoes)}H${f(botaoNaPosicao(6) + raioDoBotao * 0.5)}`)
+
+        const armarioX = w * 0.165
+        const armarioA = h * 0.71
+        const portaX = armarioX + (direitaDoArmario - armarioX) * 0.15
+        const portaL = (direitaDoArmario - armarioX) * 0.68
+        const faixaTopo = h * 0.23 + armarioA * 0.2
+        const faixaBase = h * 0.23 + armarioA * 0.72
+        const cabecoteFixo =
+            R('hmi-mw-frame hmi-mw-cab', armarioX, h * 0.23, direitaDoArmario - armarioX, armarioA, 2) +
+            rect('hmi-mw-door', portaX, h * 0.23 + armarioA * 0.13, portaL, armarioA * 0.72, 1.5) +
+            `<ellipse class="hmi-mw-keyhole" cx="${f(portaX + portaL * 0.86)}" cy="${f(h * 0.23 + armarioA * 0.47)}" rx="${f(Math.max(1.2, w * 0.004))}" ry="${f(Math.max(2, h * 0.014))}"/>` +
+            path('hmi-mw-face', `M${f(direitaDoArmario)} ${f(faixaTopo)}H${f(direitaDoArmario + larguraDaFaixaAmarela)}V${f(faixaBase)}H${f(direitaDoArmario)}Z`) +
+            R('hmi-mw-frame', armarioX - w * 0.006, h * 0.94, direitaDoArmario - armarioX + larguraDaFaixaAmarela + w * 0.012, h * 0.03, 1) +
+            R('hmi-mw-dark hmi-mw-chuck', w * 0.28, eixoY - h * 0.075, w * 0.04, h * 0.15, 3) +
+            `<g class="hmi-mw-rot-g${p.dir === 'ccw' ? ' hmi-ccw' : ''}">` + path('hmi-mw-chuckmarks', `M${f(w * 0.3)} ${f(eixoY - h * 0.07)}V${f(eixoY + h * 0.07)}`) + '</g>' +
+            path('hmi-mw-jaw', `M${f(w * 0.293)} ${f(eixoY - h * 0.075)}V${f(eixoY + h * 0.075)}M${f(w * 0.307)} ${f(eixoY - h * 0.075)}V${f(eixoY + h * 0.075)}`)
+
+        const colunaL = w * 0.025
+        const vigaY = h * 0.25
+        const portico =
+            R('hmi-mw-frame', w * 0.3, vigaY, colunaL, h * 0.71) +
+            R('hmi-mw-frame', w * 0.81, vigaY, colunaL, h * 0.71) +
+            R('hmi-mw-frame', w * 0.29, vigaY, w * 0.555, h * 0.065, 1) +
+            R('hmi-mw-dark hmi-mw-rail', w * 0.29, vigaY - h * 0.016, w * 0.555, h * 0.016)
+
+        const bancada =
+            rect('hmi-mw-bench', w * 0.315, h * 0.71, w * 0.5, h * 0.035, 1) +
+            R('hmi-mw-dark', w * 0.34, h * 0.745, w * 0.012, h * 0.2) +
+            R('hmi-mw-dark', w * 0.77, h * 0.745, w * 0.012, h * 0.2) +
+            R('hmi-mw-frame', w * 0.29, h * 0.93, w * 0.56, h * 0.04)
+
+        const cabecaDaContrapontaX = w * 0.845
+        const cabecaDaContrapontaL = w * 0.085
+        const pontaDoMangoteX = w * 0.8
+        const contraponta =
+            R('hmi-mw-frame hmi-mw-tail', w * 0.825, h * 0.94, w * 0.155, h * 0.035, 1) +
+            circle('hmi-mw-bolt', w * 0.84, h * 0.957, Math.max(1, s * 0.008)) +
+            circle('hmi-mw-bolt', w * 0.965, h * 0.957, Math.max(1, s * 0.008)) +
+            path('hmi-mw-frame hmi-mw-tail', `M${f(w * 0.84)} ${f(h * 0.94)}L${f(cabecaDaContrapontaX + w * 0.012)} ${f(eixoY + h * 0.08)}H${f(cabecaDaContrapontaX + cabecaDaContrapontaL - w * 0.01)}L${f(w * 0.965)} ${f(h * 0.94)}Z`).replace('/>', fillM + '/>') +
+            R('hmi-mw-frame hmi-mw-tail', cabecaDaContrapontaX, eixoY - h * 0.1, cabecaDaContrapontaL, h * 0.19, 3) +
+            path('hmi-mw-lever', `M${f(cabecaDaContrapontaX + cabecaDaContrapontaL * 0.6)} ${f(eixoY - h * 0.1)}L${f(cabecaDaContrapontaX + cabecaDaContrapontaL * 0.6)} ${f(eixoY - h * 0.17)}L${f(cabecaDaContrapontaX + cabecaDaContrapontaL * 0.35)} ${f(eixoY - h * 0.21)}`) +
+            circle('hmi-mw-knob', cabecaDaContrapontaX + cabecaDaContrapontaL * 0.35, eixoY - h * 0.21, Math.max(1.5, s * 0.014)) +
+            R('hmi-mw-dark hmi-mw-wheel', cabecaDaContrapontaX + cabecaDaContrapontaL, eixoY - h * 0.095, w * 0.018, h * 0.19, 2) +
+            R('hmi-mw-dark', pontaDoMangoteX + w * 0.012, eixoY - h * 0.032, cabecaDaContrapontaX - pontaDoMangoteX - w * 0.012, h * 0.064, 2) +
+            R('hmi-mw-dark hmi-mw-flange', cabecaDaContrapontaX - w * 0.018, eixoY - h * 0.062, w * 0.016, h * 0.124, 2) +
+            path('hmi-mw-centre', `M${f(pontaDoMangoteX + w * 0.012)} ${f(eixoY - h * 0.025)}L${f(pontaDoMangoteX - w * 0.006)} ${f(eixoY)}L${f(pontaDoMangoteX + w * 0.012)} ${f(eixoY + h * 0.025)}Z`)
+
+        const espiras = []
+        const bobinasDesenhadas = bobinas.map(x0 => {
+            const x1 = x0 + larguraDaBobina
+            const passoDaEspira = Math.max(4, larguraDaBobina / Math.max(4, Math.round(larguraDaBobina / 7)))
+            for (let x = x0 + passoDaEspira / 2; x < x1; x += passoDaEspira) espiras.push(`M${f(x)} ${f(eixoY - alturaDaBobina / 2 + 1)}V${f(eixoY + alturaDaBobina / 2 - 1)}`)
+            return `<rect class="hmi-mw-coil" x="${f(x0)}" y="${f(eixoY - alturaDaBobina / 2)}" width="${f(larguraDaBobina)}" height="${f(alturaDaBobina)}" rx="2"${metal ? ` style="fill:url(#${gid}-c)"` : ''}/>` +
+                rect('hmi-mw-clamp', x0 - w * 0.012, eixoY - alturaDaBobina / 2 - h * 0.025, w * 0.012, alturaDaBobina + h * 0.05, 1) +
+                rect('hmi-mw-clamp', x1, eixoY - alturaDaBobina / 2 - h * 0.025, w * 0.012, alturaDaBobina + h * 0.05, 1)
+        }).join('')
+        const eixo =
+            R('hmi-mw-shaft', w * 0.32, eixoY - h * 0.016, w * 0.48, h * 0.032) +
+            `<g class="hmi-mw-rot-g${p.dir === 'ccw' ? ' hmi-ccw' : ''}">` + path('hmi-mw-shaftmarks', [0.33, 0.52, 0.71, 0.79].map(k => `M${f(w * k)} ${f(eixoY - h * 0.014)}V${f(eixoY + h * 0.014)}`).join('')) + '</g>' +
+            bobinasDesenhadas +
+            `<g class="hmi-mw-turns-g${p.dir === 'ccw' ? ' hmi-ccw' : ''}">${path('hmi-mw-turns', espiras.join(''))}</g>`
+
+        const topoDaBobina = eixoY - alturaDaBobina / 2
+        const baseDoCarrinho = vigaY - h * 0.016
+        const topoDaPlaca = h * 0.03
+        const pontaDoBraco = topoDaBobina - h * 0.04
+        const elipse = (cls, cx, cy, rx, ry) => `<ellipse class="${cls}" cx="${f(cx)}" cy="${f(cy)}" rx="${f(Math.max(0, rx))}" ry="${f(Math.max(0, ry))}"/>`
+        const cabecotes = p.wire === 'no' ? '' :
+            `<g class="hmi-mw-spread" style="--mw-travel:${f(cursoDoCabecote)}px">` +
+            bobinas.map(x0 => {
+                const L = larguraDoCabecote
+                const alturaDoCabecote = baseDoCarrinho - h * 0.022 - topoDaPlaca
+                const colunaX = x0 + L * 0.42
+                const colunaL = L * 0.16
+                const xBraco = colunaX + colunaL / 2
+                const disco = { x: x0 + L * 0.78, y: topoDaPlaca + alturaDoCabecote * 0.5, rx: L * 0.09, ry: alturaDoCabecote * 0.42 }
+                const carretel = (y) => {
+                    const cx0 = x0 + L * 0.04
+                    const cl = L * 0.34
+                    const ca = alturaDoCabecote * 0.13
+                    const ranhuras = [0.25, 0.5, 0.75].map(k => `M${f(cx0 + cl * k)} ${f(y + 1)}V${f(y + ca - 1)}`).join('')
+                    return rect('hmi-mw-spool', cx0, y, cl, ca, 1.5) + path('hmi-mw-groove', ranhuras)
+                }
+                const carreteis = [0.1, 0.32, 0.54].map(k => carretel(topoDaPlaca + alturaDoCabecote * k)).join('') +
+                    rect('hmi-mw-axle', x0 + L * 0.38, topoDaPlaca + alturaDoCabecote * 0.1, L * 0.04, alturaDoCabecote * 0.57)
+                const caminhoDoFio = `M${f(x0 + L * 0.38)} ${f(topoDaPlaca + alturaDoCabecote * 0.16)}H${f(disco.x - disco.rx)}V${f(disco.y + disco.ry * 0.7)}L${f(xBraco + 1.5)} ${f(baseDoCarrinho)}V${f(pontaDoBraco)}L${f(xBraco)} ${f(topoDaBobina)}`
+                return rect('hmi-mw-sled', x0 - L * 0.04, baseDoCarrinho - h * 0.022, L * 1.08, h * 0.022, 1.5) +
+                    circle('hmi-mw-sledwheel', x0 + L * 0.1, baseDoCarrinho - h * 0.004, Math.max(1.2, s * 0.01)) +
+                    circle('hmi-mw-sledwheel', x0 + L * 0.9, baseDoCarrinho - h * 0.004, Math.max(1.2, s * 0.01)) +
+                    rect('hmi-mw-plate', colunaX, topoDaPlaca, colunaL, alturaDoCabecote, 1) +
+                    rect('hmi-mw-plate', x0 + L * 0.36, topoDaPlaca, L * 0.6, alturaDoCabecote * 0.08, 1) +
+                    carreteis +
+                    rect('hmi-mw-axle', colunaX + colunaL, disco.y - alturaDoCabecote * 0.03, disco.x - colunaX - colunaL, alturaDoCabecote * 0.06) +
+                    elipse('hmi-mw-disc', disco.x, disco.y, disco.rx, disco.ry) +
+                    `<g class="hmi-mw-disc-g${p.dir === 'ccw' ? ' hmi-ccw' : ''}">${path('hmi-mw-discmarks', `M${f(disco.x)} ${f(disco.y - disco.ry * 0.85)}V${f(disco.y + disco.ry * 0.85)}`)}</g>` +
+                    rect('hmi-mw-armbar', xBraco - L * 0.06, baseDoCarrinho - h * 0.02, L * 0.12, pontaDoBraco - baseDoCarrinho + h * 0.02, 1.5) +
+                    path('hmi-mw-wire', caminhoDoFio) +
+                    elipse('hmi-mw-guide', xBraco, pontaDoBraco, Math.max(1.6, L * 0.07), Math.max(3, s * 0.03)) +
+                    rect('hmi-mw-guidehub', xBraco - L * 0.1, pontaDoBraco - 1, L * 0.2, 2)
+            }).join('') + '</g>'
+
+        const tambores = p.drums === 'no' ? '' : bobinas.map(x0 => {
+            const meio = x0 + larguraDaBobina / 2
+            const meiaLargura = Math.min(w * 0.042, passoDasBobinas * 0.32)
+            return rect('hmi-mw-drum', meio - meiaLargura, h * 0.7, meiaLargura * 2, h * 0.27, 2) +
+                path('hmi-mw-lid', `M${f(meio - meiaLargura * 1.08)} ${f(h * 0.71)}L${f(meio - meiaLargura * 0.35)} ${f(h * 0.665)}H${f(meio + meiaLargura * 0.35)}L${f(meio + meiaLargura * 1.08)} ${f(h * 0.71)}Z`) +
+                circle('hmi-mw-eyelet', meio, h * 0.665, Math.max(1.2, s * 0.009))
+        }).join('')
+
+        const fiosDosTambores = p.drums === 'no' ? '' : bobinas.map(x0 => path('hmi-mw-feed', `M${f(x0 + larguraDaBobina / 2)} ${f(h * 0.665)}L${f(x0 + larguraDaBobina / 2)} ${f(vigaY + h * 0.065)}`)).join('')
+        const defs = metal ? `<defs><linearGradient id="${gid}-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a737d"/><stop offset="1" stop-color="#4d555e"/></linearGradient>` +
+            `<linearGradient id="${gid}-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d08a4e"/><stop offset=".5" stop-color="#b87333"/><stop offset="1" stop-color="#7c4a20"/></linearGradient></defs>` : ''
+        const body = defs + `<g class="hmi-mw-behind">${tambores}${fiosDosTambores}</g>` + portico + bancada + cabecoteFixo + painel + contraponta + eixo + cabecotes
+        return `<g class="hmi-eq hmi-mwinder hmi-tone-${tone} ${stateClass(on)}${faultClass(p, opts)}">${body}${faultMark(p, opts, w)}${labelBelow(p, w, h)}</g>`
+    }
+
     // ---------- Status with several states ----------
     function renderStateChip (sym, value, opts) {
         const p = sym.props || {}
@@ -403,6 +582,24 @@ export function productionSymbols (H) {
             ],
             render: renderWinder
         },
+        multiWinder: {
+            label: 'Bobinadeira de vários cabeçotes',
+            group: 'Fábrica',
+            w: 480,
+            h: 240,
+            preview: 1,
+            defaults: { label: '', onWhen: 'nonzero', threshold: 0, invert: 'no', faultKey: '', priority: '1', tone: 'machine', heads: 3, wire: 'yes', drums: 'yes', dir: 'cw' },
+            fields: [
+                LABEL, ...ON_FIELDS,
+                { key: 'tone', label: 'Cores', type: 'select', options: [['machine', 'Da máquina (azul e amarelo)'], ['slitter', 'Metal'], ['theme', 'Do tema']] },
+                { key: 'heads', label: 'Cabeçotes (1 a 4)', type: 'number' },
+                { key: 'wire', label: 'Cabeçotes correm de um lado para o outro girando', type: 'select', options: [['yes', 'Sim'], ['no', 'Não']] },
+                { key: 'drums', label: 'Tambores de fio na frente', type: 'select', options: [['yes', 'Sim'], ['no', 'Não']] },
+                { key: 'dir', label: 'Sentido', type: 'select', options: [['cw', 'Horário'], ['ccw', 'Anti-horário']] },
+                FAULT_FIELD, PRIORITY_FIELD
+            ],
+            render: renderMultiWinder
+        },
         stateChip: {
             label: 'Status (vários estados)',
             group: 'Estados',
@@ -541,6 +738,95 @@ export const PRODUCTION_CSS = `
 .hmi-root.hmi-theme-classic .hmi-winder.hmi-on .hmi-wd-wire, .hmi-root.hmi-anim-always .hmi-winder.hmi-on .hmi-wd-wire { animation: hmi-flow .8s linear infinite; }
 .hmi-root.hmi-theme-classic .hmi-winder.hmi-on .hmi-wd-spread, .hmi-root.hmi-anim-always .hmi-winder.hmi-on .hmi-wd-spread { animation: hmi-wd-traverse 2.6s ease-in-out infinite alternate; }
 @keyframes hmi-wd-traverse { from { transform: translateX(0); } to { transform: translateX(var(--wd-travel, 0px)); } }
+.hmi-root .hmi-mwinder :is(.hmi-mw-frame, .hmi-mw-tail) { fill: var(--hmi-equip); stroke: var(--hmi-stroke); stroke-width: 1.2; }
+.hmi-root .hmi-mwinder :is(.hmi-mw-dark, .hmi-mw-clamp) { fill: var(--hmi-dark); stroke: var(--hmi-stroke); stroke-width: 1; }
+.hmi-root .hmi-mwinder .hmi-mw-face { fill: var(--hmi-equip-on); stroke: var(--hmi-stroke); stroke-width: 1.2; }
+.hmi-root .hmi-mwinder .hmi-mw-panel { fill: #c4c9ce; stroke: #6f777f; stroke-width: 1.2; }
+.hmi-root .hmi-mwinder :is(.hmi-mw-armgray, .hmi-mw-hinge) { fill: #b9bfc5; stroke: #6f777f; stroke-width: .8; }
+.hmi-root .hmi-mwinder .hmi-mw-conduit { fill: none; stroke: #3a4148; stroke-width: 3; stroke-dasharray: 2.2 1.2; }
+.hmi-root .hmi-mwinder .hmi-mw-armline { fill: none; stroke: #b9bfc5; stroke-width: 6; stroke-linejoin: round; }
+.hmi-root .hmi-mwinder .hmi-mw-handle { fill: #2f353b; }
+.hmi-root .hmi-mwinder .hmi-mw-bezel { fill: #23272c; stroke: #0d0f11; stroke-width: .8; }
+.hmi-root .hmi-mwinder .hmi-mw-qr { fill: #e8edf1; stroke: #1d2126; stroke-width: .8; stroke-dasharray: 1.5 1; }
+.hmi-root .hmi-mwinder .hmi-mw-nr { fill: #f2a33a; stroke: #8a5a00; stroke-width: .6; }
+.hmi-root .hmi-mwinder .hmi-mw-legend { fill: #eef1f4; }
+.hmi-root .hmi-mwinder .hmi-mw-btnring { fill: #8a939d; }
+.hmi-root .hmi-mwinder .hmi-mw-selbar { fill: none; stroke: #e8edf1; stroke-width: 1.2; stroke-linecap: round; }
+.hmi-root .hmi-mwinder .hmi-mw-key { fill: #a5b0ba; stroke: #3a4148; stroke-width: .8; }
+.hmi-root .hmi-mwinder .hmi-mw-keyslot { fill: none; stroke: #1d2126; stroke-width: 1.2; }
+.hmi-root .hmi-mwinder .hmi-mw-door { fill: #f2c200; stroke: #8a6d00; stroke-width: 1; }
+.hmi-root .hmi-mwinder .hmi-mw-keyhole { fill: #0d0f11; }
+.hmi-root .hmi-mwinder .hmi-mw-mount { fill: #8a939d; stroke: #4d555e; stroke-width: .8; }
+.hmi-root .hmi-mwinder.hmi-tone-slitter .hmi-mw-door { fill: #4d555e; stroke: #8a939d; }
+.hmi-root .hmi-mwinder.hmi-tone-theme .hmi-mw-door { fill: var(--hmi-equip-on); stroke: var(--hmi-stroke); }
+.hmi-root .hmi-mwinder .hmi-mw-screen { fill: #eef3f7; stroke: #3a4148; stroke-width: .6; }
+.hmi-root .hmi-mwinder .hmi-mw-ering { fill: #f2c200; stroke: #8a6d00; stroke-width: 1; }
+.hmi-root .hmi-mwinder .hmi-mw-estop { fill: #d71920; stroke: #7f0d10; stroke-width: 1; }
+.hmi-root .hmi-mwinder .hmi-mw-btn { fill: #1d2126; stroke: #0d0f11; stroke-width: .6; }
+.hmi-root .hmi-mwinder .hmi-mw-btnblue { fill: #2f6fd6; }
+.hmi-root .hmi-mwinder .hmi-mw-btngreen { fill: #22a447; }
+.hmi-root .hmi-mwinder .hmi-mw-btnred { fill: #d71920; }
+.hmi-root .hmi-mwinder .hmi-mw-jaw { fill: none; stroke: var(--hmi-stroke); stroke-width: 1; opacity: .7; }
+.hmi-root .hmi-mwinder .hmi-mw-shaft { fill: #a5b0ba; stroke: #6f777f; stroke-width: .8; }
+.hmi-root .hmi-mwinder .hmi-mw-bench { fill: #c79a66; stroke: #7c5a33; stroke-width: 1; }
+.hmi-root .hmi-mwinder .hmi-mw-coil { fill: var(--hmi-material); stroke: var(--hmi-stroke); stroke-width: 1; }
+.hmi-root .hmi-mwinder .hmi-mw-turns { fill: none; stroke: var(--hmi-stroke); stroke-width: 1.6; stroke-dasharray: 6 10; opacity: .7; }
+.hmi-root .hmi-mwinder .hmi-mw-lever { fill: none; stroke: #23272c; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hmi-root .hmi-mwinder .hmi-mw-knob { fill: #23272c; }
+.hmi-root .hmi-mwinder .hmi-mw-bolt { fill: #165a8c; }
+.hmi-root .hmi-mwinder .hmi-mw-centre { fill: #a5b0ba; stroke: #6f777f; stroke-width: .6; }
+.hmi-root .hmi-mwinder.hmi-tone-slitter .hmi-mw-bolt { fill: #2f353b; }
+.hmi-root .hmi-mwinder :is(.hmi-mw-plate, .hmi-mw-sled) { fill: #1f2328; stroke: #050607; stroke-width: 1; }
+.hmi-root .hmi-mwinder .hmi-mw-sledwheel { fill: #5b636b; stroke: #050607; stroke-width: .6; }
+.hmi-root .hmi-mwinder .hmi-mw-spool { fill: #3a4148; stroke: #8a939d; stroke-width: .8; }
+.hmi-root .hmi-mwinder .hmi-mw-groove { fill: none; stroke: #0d0f11; stroke-width: 1; }
+.hmi-root .hmi-mwinder .hmi-mw-axle { fill: #8a939d; }
+.hmi-root .hmi-mwinder .hmi-mw-armbar { fill: #1f2328; stroke: #050607; stroke-width: .8; }
+.hmi-root .hmi-mwinder .hmi-mw-discmarks { fill: none; stroke: #6f777f; stroke-width: 2; stroke-dasharray: 3 5; }
+.hmi-root .hmi-mwinder .hmi-mw-guidehub { fill: #3a4148; }
+.hmi-root .hmi-mwinder .hmi-mw-disc { fill: #c9d0d6; stroke: #6f777f; stroke-width: 1; }
+.hmi-root .hmi-mwinder .hmi-mw-guide { fill: #e6e9ec; stroke: #1f2328; stroke-width: 1.2; }
+.hmi-root .hmi-mwinder :is(.hmi-mw-wire, .hmi-mw-feed) { fill: none; stroke: #c06a2b; stroke-width: 1.2; stroke-dasharray: 8 4; opacity: .9; }
+.hmi-root .hmi-mwinder .hmi-mw-feed { opacity: .55; }
+.hmi-root .hmi-mwinder .hmi-mw-drum { fill: #c9a274; stroke: #7c5a33; stroke-width: 1; }
+.hmi-root .hmi-mwinder .hmi-mw-lid { fill: #e6e9ec; stroke: #8a939d; stroke-width: 1; }
+.hmi-root .hmi-mwinder .hmi-mw-eyelet { fill: #8a939d; }
+.hmi-root .hmi-mwinder .hmi-mw-behind { filter: brightness(.72); }
+.hmi-root .hmi-mwinder.hmi-unknown .hmi-mw-cab { stroke-dasharray: 5 3; }
+.hmi-root .hmi-mwinder.hmi-fault .hmi-mw-cab { stroke: var(--hmi-alarm); stroke-width: 2.5; }
+.hmi-root .hmi-mwinder.hmi-tone-machine :is(.hmi-mw-frame, .hmi-mw-tail) { fill: #2b8fd6; stroke: #165a8c; }
+.hmi-root .hmi-mwinder.hmi-tone-machine .hmi-mw-face { fill: #f2c200; stroke: #8a6d00; }
+.hmi-root .hmi-mwinder.hmi-tone-machine :is(.hmi-mw-dark, .hmi-mw-clamp) { fill: #3b4249; stroke: #1d2126; }
+.hmi-root .hmi-mwinder.hmi-tone-machine .hmi-mw-clamp { fill: #c4ccd3; stroke: #6f777f; }
+.hmi-root .hmi-mwinder.hmi-tone-machine .hmi-mw-coil { fill: #ecdcc3; stroke: #8f6a3e; }
+.hmi-root .hmi-mwinder.hmi-tone-machine .hmi-mw-turns { stroke: #ffffff; opacity: .95; }
+.hmi-root .hmi-mwinder.hmi-tone-slitter :is(.hmi-mw-frame, .hmi-mw-tail) { stroke: #8a939d; }
+.hmi-root .hmi-mwinder.hmi-tone-slitter .hmi-mw-face { fill: #2a2f36; stroke: #b5bfc8; }
+.hmi-root .hmi-mwinder.hmi-tone-slitter :is(.hmi-mw-dark, .hmi-mw-clamp) { fill: #3a4148; stroke: #7a838c; }
+.hmi-root .hmi-mwinder.hmi-tone-slitter .hmi-mw-coil { stroke: #6e4d2a; }
+.hmi-root .hmi-mwinder.hmi-tone-slitter .hmi-mw-turns { stroke: #f0c79a; }
+.hmi-root .hmi-mwinder.hmi-off .hmi-mw-coil, .hmi-root .hmi-mwinder.hmi-unknown .hmi-mw-coil { filter: saturate(.55) brightness(.85); }
+.hmi-root .hmi-mwinder .hmi-mw-spread { transform-box: view-box; }
+.hmi-root.hmi-theme-classic .hmi-mwinder.hmi-on .hmi-mw-turns, .hmi-root.hmi-anim-always .hmi-mwinder.hmi-on .hmi-mw-turns { animation: hmi-belt .45s linear infinite; }
+.hmi-root.hmi-theme-classic .hmi-mwinder.hmi-on .hmi-ccw .hmi-mw-turns, .hmi-root.hmi-anim-always .hmi-mwinder.hmi-on .hmi-ccw .hmi-mw-turns { animation-direction: reverse; }
+.hmi-root.hmi-theme-classic .hmi-mwinder.hmi-on :is(.hmi-mw-wire, .hmi-mw-feed), .hmi-root.hmi-anim-always .hmi-mwinder.hmi-on :is(.hmi-mw-wire, .hmi-mw-feed) { animation: hmi-flow .8s linear infinite; }
+.hmi-root.hmi-theme-classic .hmi-mwinder.hmi-on .hmi-mw-spread, .hmi-root.hmi-anim-always .hmi-mwinder.hmi-on .hmi-mw-spread { animation: hmi-mw-traverse 2.6s ease-in-out infinite alternate; }
+.hmi-root.hmi-theme-classic .hmi-mwinder.hmi-on .hmi-mw-discmarks, .hmi-root.hmi-anim-always .hmi-mwinder.hmi-on .hmi-mw-discmarks { animation: hmi-belt .6s linear infinite; }
+.hmi-root .hmi-mwinder .hmi-ccw .hmi-mw-discmarks { animation-direction: reverse; }
+.hmi-root .hmi-mwinder .hmi-mw-screenlines { fill: none; stroke: #8a939d; stroke-width: 1; }
+.hmi-root .hmi-mwinder .hmi-mw-screenstate { fill: #8a939d; }
+.hmi-root .hmi-mwinder.hmi-on .hmi-mw-screenstate { fill: #22a447; }
+.hmi-root .hmi-mwinder.hmi-off .hmi-mw-screenstate { fill: #d71920; }
+.hmi-root .hmi-mwinder.hmi-fault .hmi-mw-screenstate { fill: #d71920; animation: hmi-mw-blink .8s steps(2, start) infinite; }
+.hmi-root .hmi-mwinder.hmi-fault .hmi-mw-estop { animation: hmi-mw-blink .8s steps(2, start) infinite; }
+.hmi-root .hmi-mwinder :is(.hmi-mw-chuckmarks, .hmi-mw-shaftmarks) { fill: none; stroke: #8a939d; stroke-width: 2; stroke-dasharray: 4 4; opacity: .8; }
+.hmi-root .hmi-mwinder .hmi-mw-shaftmarks { stroke: #6f777f; stroke-width: 1.6; stroke-dasharray: 2 2; }
+.hmi-root.hmi-theme-classic .hmi-mwinder.hmi-on :is(.hmi-mw-chuckmarks, .hmi-mw-shaftmarks), .hmi-root.hmi-anim-always .hmi-mwinder.hmi-on :is(.hmi-mw-chuckmarks, .hmi-mw-shaftmarks) { animation: hmi-belt .45s linear infinite; }
+.hmi-root .hmi-mwinder .hmi-ccw :is(.hmi-mw-chuckmarks, .hmi-mw-shaftmarks) { animation-direction: reverse; }
+.hmi-root.hmi-theme-classic .hmi-mwinder.hmi-on .hmi-mw-guide, .hmi-root.hmi-anim-always .hmi-mwinder.hmi-on .hmi-mw-guide { animation: hmi-mw-wobble .3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes hmi-mw-wobble { to { transform: scaleY(.8); } }
+@keyframes hmi-mw-blink { to { opacity: .25; } }
+@keyframes hmi-mw-traverse { from { transform: translateX(0); } to { transform: translateX(var(--mw-travel, 0px)); } }
 /* state colours last, so they win over the default fill of each part */
 ${Object.entries(ST_VARS).map(([k, v]) => `.hmi-root :is(.hmi-statechip, .hmi-table, .hmi-timeline) .hmi-st-${k} { fill: var(${v}); } .hmi-root :is(.hmi-statechip, .hmi-table, .hmi-timeline) .hmi-stb-${k} { stroke: var(${v}); }`).join('\n')}
 `
